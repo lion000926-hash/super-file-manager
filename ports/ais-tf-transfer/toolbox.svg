@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>超级文件管理器 · 木框工具箱</title>
+  <defs>
+    <linearGradient id="oak" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#f2bd77"/><stop offset=".48" stop-color="#d58b49"/><stop offset="1" stop-color="#a7572e"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#bc773f"/><stop offset="1" stop-color="#713a28"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1=".25" x2="1" y2=".75">
+      <stop stop-color="#e0eff0"/><stop offset=".48" stop-color="#91b5c0"/><stop offset="1" stop-color="#476471"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#71d2af"/><stop offset="1" stop-color="#176b64"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f08457"/><stop offset="1" stop-color="#a5363a"/>
+    </linearGradient>
+  </defs>
+
+  <ellipse cx="259" cy="461" rx="184" ry="21" fill="#1a2024" opacity=".16"/>
+  <!-- The dark tray behind the tools. -->
+  <path d="M87 239 159 203H418L455 244 418 304H93Z" fill="#4a2c28" stroke="#382720" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M119 242 168 219H404L426 243 402 268H116Z" fill="#734631"/>
+  <path d="M141 243 175 225h225" fill="none" stroke="#a56940" stroke-width="3" opacity=".75"/>
+
+  <!-- Hammer with a forged head and turned wooden handle. -->
+  <g transform="rotate(-26 165 237)" stroke-linejoin="round">
+    <path d="M155 151h25v157q0 14-12 14t-13-14Z" fill="url(#oak)" stroke="#533825" stroke-width="5"/>
+    <path d="M163 168v138" stroke="#fae0a4" stroke-width="3" opacity=".63"/>
+    <path d="M109 105h64q23 0 39 25l13 24-14 7-22-19-15-2h-65l-9-8v-19Z" fill="url(#steel)" stroke="#283e48" stroke-width="6"/>
+    <path d="M103 112h23v23h-23z" fill="#c9dfe5" stroke="#607f8c" stroke-width="2"/>
+    <path d="M134 113h37q17 0 27 12" fill="none" stroke="#f0fbfd" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Open-end spanner. -->
+  <g transform="rotate(13 251 185)" stroke-linejoin="round">
+    <path d="M227 68c-17 13-21 44 1 62l13 7-4 155q0 13 13 13t13-13l-3-155c24-9 33-38 15-59l-9 27-15 5-17-11Z"
+          fill="url(#steel)" stroke="#2f4b54" stroke-width="6"/>
+    <path d="M249 145v137m-27-183q1 18 17 26" fill="none" stroke="#f1f7f3" stroke-width="3" opacity=".75" stroke-linecap="round"/>
+    <circle cx="251" cy="285" r="4" fill="#3f5e69"/>
+  </g>
+
+  <!-- Screwdriver and pliers with contrasting tool grips. -->
+  <g transform="rotate(29 344 216)">
+    <path d="M338 71h13l2 97h-17Z" fill="url(#steel)" stroke="#354a51" stroke-width="5"/>
+    <path d="M343 66v-9l6-3 2 17" fill="#bcd1d6" stroke="#354a51" stroke-width="4"/>
+    <path d="M333 163h23l8 17v85q0 16-19 16t-18-16v-85Z" fill="url(#red)" stroke="#572e2c" stroke-width="5"/>
+    <path d="M335 187v72m10-75v76m10-73v71" stroke="#ffd39a" stroke-width="2.5" opacity=".56" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(-14 384 217)" stroke-linejoin="round">
+    <path d="M360 121q-16 26 3 48l17 18 5-22-13-16 3-34Zm26 43 16-35 11 5 1 21-16 28Z"
+          fill="url(#steel)" stroke="#304750" stroke-width="5"/>
+    <path d="M382 177q-9 21-23 53-5 14 6 19t18-9l14-60Zm11 5 12 62q3 13 15 10t8-17l-17-54Z"
+          fill="url(#green)" stroke="#274b43" stroke-width="5"/>
+    <circle cx="395" cy="179" r="9" fill="#9fbac1" stroke="#3c555b" stroke-width="3"/>
+  </g>
+
+  <!-- Rolled tape measure, partially nested under the rim. -->
+  <path d="M180 229q0-33 35-33h35q36 0 36 33v65H180Z" fill="#dfa13f" stroke="#6e472b" stroke-width="6"/>
+  <path d="M189 230q0-25 27-25h36q24 0 25 25v11h-88Z" fill="#ffcf68"/>
+  <circle cx="231" cy="237" r="24" fill="#344e51" stroke="#735636" stroke-width="4"/>
+  <path d="M221 237h20m-16-6v12m7-12v12m6-12v12" stroke="#fbe1a4" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Framed oak front and chamfered side. -->
+  <path d="M67 257 417 257 452 226 446 374 411 426 70 426Z" fill="url(#edge)" stroke="#533326" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M74 263H415V418H74Z" fill="url(#oak)"/>
+  <path d="M96 300H393V391H96Z" fill="#b8733e" opacity=".70"/>
+  <path d="M103 308H387V383H103Z" fill="url(#oak)" stroke="#96582f" stroke-width="3"/>
+  <path d="M72 256H415L453 226H419L399 240H91L68 251Z" fill="#f5c88a" stroke="#755137" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M81 269H404m13 1-1 137M81 403h319" fill="none" stroke="#ffddb0" stroke-width="3.5" opacity=".8" stroke-linecap="round"/>
+  <path d="M86 287H405M88 393H405" stroke="#89502f" stroke-width="3" opacity=".75"/>
+  <path d="M419 286 447 259m-27 55 28-28m-28 75 24-25m-23 53 20-24" fill="none" stroke="#d69b60" stroke-width="2.5" opacity=".55"/>
+
+  <!-- Wood grain, corner pins and a small metal pull. -->
+  <g fill="none" stroke="#8c552f" stroke-width="2.5" opacity=".45" stroke-linecap="round">
+    <path d="M119 326q35-6 74-1m88 6q32-8 91-2M114 361q42-6 81 1m83 3q50 7 93-1"/>
+    <path d="M135 346q21-7 39-1-18 5-39 1Zm178 11q14-6 34 0-21 5-34 0Z"/>
+    <path d="M96 278q67-5 116 0m60 1q57-3 116 0"/>
+  </g>
+  <g fill="#754d36" stroke="#f4c98e" stroke-width="2">
+    <circle cx="94" cy="279" r="4.5"/><circle cx="395" cy="279" r="4.5"/>
+    <circle cx="94" cy="410" r="4.5"/><circle cx="395" cy="410" r="4.5"/>
+  </g>
+  <path d="M210 335h70a8 8 0 0 1 8 8v12a8 8 0 0 1-8 8h-70a8 8 0 0 1-8-8v-12a8 8 0 0 1 8-8Z"
+        fill="#774a35" stroke="#96572b" stroke-width="4"/>
+  <path d="M214 342h63a4 4 0 0 1 4 4v6h-71v-6a4 4 0 0 1 4-4Z" fill="url(#steel)"/>
+  <path d="M216 344h60" stroke="#d9e7e2" stroke-width="2" opacity=".8" stroke-linecap="round"/>
+</svg>

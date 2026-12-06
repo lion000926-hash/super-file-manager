@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b2a">
+<title>超级文件管理器</title>
+<style>
+:root{color-scheme:dark;--bg:#101923;--panel:#1a2937;--ink:#ecf4f9;--muted:#aabfcf;--line:#355060;--accent:#8ed7eb;--danger:#ffbbbb;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f8fa;--panel:#fff;--ink:#18323f;--muted:#42606f;--line:#b8cfd9;--accent:#006482;--danger:#a02c38}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{max-width:880px;margin:auto;padding:20px clamp(12px,5vw,40px) 32px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{display:flex;align-items:center;gap:7px;font-size:1.35rem;margin:0 0 16px}
+h1 img{width:37px;height:37px}
+button,a{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px;cursor:pointer}
+button:disabled{opacity:.46}
+button:focus-visible,a:focus-visible{outline:2px solid #83c9ff;outline-offset:3px}
+.toolbar,.actions{display:flex;gap:8px;flex-wrap:wrap}
+.toolbar{margin-bottom:14px}
+.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:650}
+#place{font-weight:600;overflow-wrap:anywhere;margin:18px 0 8px}
+#free,.meta{color:var(--muted);font-size:.84rem}
+#items{list-style:none;margin:0;padding:0}
+li{border-bottom:1px solid var(--line);padding:9px 0;display:grid;grid-template-columns:auto minmax(80px,1fr) auto;gap:8px;align-items:center}
+.name{border:0;background:transparent;text-align:left;padding:4px;overflow-wrap:anywhere}
+.entry-icon,.tool-icon{display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:6px;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.entry-name{display:flex;align-items:center}
+.file-actions{display:flex;align-items:center;gap:6px}
+.file-actions summary{cursor:pointer;list-style:none;padding:6px;color:var(--accent)}
+.file-actions details[open]{position:relative}
+.menu{position:absolute;right:0;z-index:1;display:grid;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:128px}
+.header-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:18px;border-radius:12px;width:min(91vw,760px);max-height:88dvh}
+dialog::backdrop{background:#0009}
+#previewTitle{font-size:1.1rem;overflow-wrap:anywhere}
+#previewText{white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.75 system-ui;padding:8px 0}
+#previewImage{display:block;max-width:100%;max-height:69vh;margin:auto}
+#previewImage[hidden]{display:none}
+.empty{display:block;color:var(--muted)}
+span.name{padding-bottom:0}
+.meta{display:block;padding:2px 4px}
+.actions{flex-wrap:nowrap}
+.actions a,.actions button{font-size:.84rem;padding:7px;text-decoration:none;border-radius:6px}
+.actions a{color:var(--accent)}
+.actions button{background:transparent;color:var(--danger);border-color:var(--line)}
+#status{min-height:24px;overflow-wrap:anywhere;white-space:pre-line}
+progress{width:100%;accent-color:#8fcffc}
+</style>
+<header><h1><img src="/toolbox.svg" alt="">超级文件管理器</h1><div class="header-tools"><span id="free"></span><button id="theme">切换主题</button></div></header>
+<div class="toolbar">
+  <button class="primary" id="filesBtn">上传文件</button>
+  <button id="folderBtn">上传文件夹</button>
+  <button id="zipBtn">上传压缩包并解包</button>
+  <button id="newBtn">新建文件夹</button>
+  <button id="portsBtn">安装 Ports 游戏</button>
+  <button id="portsDirBtn">Ports 安装目录</button>
+  <button id="trashBtn">回收站</button>
+  <button id="emptyTrash" hidden>清空回收站</button>
+  <button id="refresh">刷新</button>
+</div>
+<input id="files" type="file" multiple hidden>
+<input id="folder" type="file" webkitdirectory multiple hidden>
+<input id="zip" type="file" accept=".zip,.7z,application/zip,application/x-7z-compressed" hidden>
+<input id="portPackage" type="file" accept="application/*" hidden>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="transfer" hidden><progress id="progress" max="1"></progress><button id="cancel">取消上传</button></div>
+<div id="operations" aria-live="polite"></div>
+<nav class="toolbar" aria-label="目录"><button id="up">返回上一级</button><button id="root">TF 卡根目录</button></nav>
+<p id="place">/</p>
+<div id="bulk" class="toolbar">
+  <button id="selectAll">全选</button><button id="copy">复制</button><button id="cut">剪切</button>
+  <button id="paste">粘贴</button><button id="remove">移到回收站</button>
+</div>
+<ul id="items" aria-label="目录内容"></ul>
+<dialog id="preview"><div class="toolbar"><button id="closePreview">关闭</button>
+  <button id="prevChapter">上一章</button><button id="nextChapter">下一章</button><select id="chapterList" aria-label="章节目录" hidden></select><button id="fontSize">字号</button></div>
+  <h2 id="previewTitle"></h2><img id="previewImage" alt="" hidden><div id="previewText"></div>
+</dialog>
+<script>
+const el = id => document.getElementById(id);
+const pathURL = (action, path) => '/api/' + action + '?path=' + encodeURIComponent(path);
+const join = (base, name) => base ? base + '/' + name : name;
+const status = text => { el('status').textContent = text; };
+let directory = '', busy = false, canceled = false, request, currentList = 0, inTrash = false;
+let visible = [], selected = new Set(), clipboard = null, previewPath = '', chapter = 0, largeText = false;
+const textFile = /\.(txt|md|log|ini|cfg|json|xml|csv|sh|m3u|py|lua|epub)$/i;
+const imageFile = /\.(png|jpe?g|webp|gif|bmp)$/i;
+const archiveFile = /\.(zip|7z)$/i;
+const size = bytes => {
+  const scale = Math.min(3, Math.floor(Math.log2(Math.max(bytes, 1)) / 10));
+  return (bytes / 1024 ** scale).toFixed(scale ? 1 : 0) + ' ' + ['B', 'KiB', 'MiB', 'GiB'][scale];
+};
+const node = (tag, label, className) => {
+  const element = document.createElement(tag);
+  element.textContent = label;
+  element.className = className || '';
+  return element;
+};
+function icon(name, className = 'entry-icon') {
+  const ns = 'http://www.w3.org/2000/svg';
+  const element = document.createElementNS(ns, 'svg');
+  element.setAttribute('class', className);
+  element.setAttribute('viewBox', '0 0 24 24');
+  element.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', '/icons.svg#' + name);
+  element.append(use);
+  return element;
+}
+async function api(action, path, write = false, to = '', extra = '', password = '', replace = false) {
+  const headers = {'X-AIS-Transfer': '1'};
+  if (password) headers['X-Archive-Password'] = encodeURIComponent(password);
+  if (replace) headers['X-Archive-Replace'] = '1';
+  const operation = write ? showOperation() : null;
+  if (operation) headers['X-AIS-Operation'] = operation.id;
+  try {
+    const response = await fetch(pathURL(action, path) + (to ? '&to=' + encodeURIComponent(to) : '') + extra,
+      write ? {method: 'POST', headers} : {headers});
+    const result = await response.json();
+    if (!response.ok) throw Object.assign(Error(result.error), {status:response.status});
+    if (operation) operation.finish(true);
+    return result;
+  } finally {
+    if (operation) operation.finish(false);
+  }
+}
+function showOperation() {
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('');
+  const row = document.createElement('div');
+  const label = node('div', '正在处理');
+  const bar = document.createElement('progress');
+  bar.max = 1;
+  row.append(label, bar);
+  el('operations').append(row);
+  let pending = true, polling = false;
+  const timer = setInterval(async () => {
+    if (polling || !pending) return;
+    polling = true;
+    try {
+      const response = await fetch('/api/progress?id=' + id);
+      const result = await response.json();
+      if (!pending || !result.progress) return;
+      const [stage, done, total] = result.progress;
+      if (total === null) {
+        bar.removeAttribute('value');
+        if (label.textContent !== stage) label.textContent = stage;
+      } else {
+        bar.value = total ? Math.min(1, done / total) : 1;
+        const text = stage + ' · ' + Math.round(bar.value * 100) + '%';
+        if (label.textContent !== text) label.textContent = text;
+      }
+    } catch (_) {
+      // The original request reports any failure to the caller.
+    } finally {
+      polling = false;
+    }
+  }, 240);
+  return {id, finish(success) {
+    if (!pending) return;
+    pending = false;
+    clearInterval(timer);
+    if (success) {
+      label.textContent = '操作完成';
+      bar.value = 1;
+      setTimeout(() => row.remove(), 350);
+    } else row.remove();
+  }};
+}
+async function archiveOperation(action, source, target = '', failure = null) {
+  let password='', replace=false;
+  while (true) {
+    if (failure) {
+      if (failure.status===422) {
+        password=prompt('请输入压缩包密码');
+        if (password===null) return null;
+      } else if(failure.status===409 && !replace && action!=='archive-info' && failure.message.includes('同名内容')) {
+        if (!confirm(failure.message+'。替换后旧内容会进入回收站，继续吗？')) return null;
+        replace=true;
+      } else throw failure;
+    }
+    try {return await api(action,source,action!=='archive-info',target,'',password,replace);}
+    catch(error) {failure=error;}
+  }
+}
+function selection() {
+  for (const id of ['copy', 'cut', 'remove']) el(id).disabled = selected.size === 0;
+  el('selectAll').disabled = visible.length === 0;
+  el('selectAll').textContent = selected.size && selected.size === visible.length ? '取消全选' : '全选';
+  el('paste').disabled = !clipboard;
+  el('paste').textContent = clipboard ? '粘贴 ' + clipboard.files.length + ' 项' : '粘贴';
+}
+async function batch(action, files, target = '') {
+  const failed = [];
+  for (const path of files) {
+    try { await api(action, path, true, ['copy','move'].includes(action) ? join(target, path.split('/').at(-1)) : ''); }
+    catch (error) { failed.push({path, message: error.message}); }
+  }
+  return failed;
+}
+function report(failed, count, label) {
+  status(label + ' ' + (count - failed.length) + '/' + count + ' 项' +
+    (failed.length ? '\n' + failed.slice(0, 5).map(e => e.path + ' · ' + e.message).join('\n') : ''));
+}
+function keep(mode, files) {
+  clipboard = {mode, files};
+  status('已选 ' + files.length + ' 项，进入目标文件夹后点粘贴');
+  selection();
+}
+async function preview(path, part = 0) {
+  previewPath = path;
+  const title = path.split('/').at(-1);
+  el('previewTitle').textContent = title;
+  const image = el('previewImage');
+  image.hidden = !imageFile.test(path);
+  el('previewText').hidden = !image.hidden;
+  el('fontSize').hidden = !image.hidden;
+  if (image.hidden) {
+    const result = await api('read', path, false, '', '&chapter=' + part);
+    chapter = result.chapter;
+    el('previewText').textContent = result.text + (result.limited ? '\n\n预览已截断。' : '');
+    el('prevChapter').hidden = el('nextChapter').hidden = result.chapters < 2;
+    el('prevChapter').disabled = !chapter;
+    el('nextChapter').disabled = chapter + 1 >= result.chapters;
+    const chapterList = el('chapterList');
+    chapterList.hidden = result.chapters < 2;
+    chapterList.replaceChildren(...(result.contents || []).map((title, index) => new Option(title, index)));
+    chapterList.value = chapter;
+    if (result.chapters > 1) el('previewTitle').textContent += ' · ' + (chapter + 1) + '/' + result.chapters + ' 章';
+  } else {
+    el('prevChapter').hidden = el('nextChapter').hidden = el('chapterList').hidden = true;
+    image.alt = title;
+    image.src = pathURL('image', path);
+  }
+  if (!el('preview').open) el('preview').showModal();
+  el('preview').scrollTop = 0;
+}
+function menuButton(label, callback) {
+  const button = node('button', label);
+  button.onclick = () => run(callback);
+  return button;
+}
+async function removePaths(paths) {
+  if (!confirm('将 ' + paths.length + ' 项移到回收站？')) return;
+  const failed = await batch('delete', paths);
+  await list();
+  report(failed, paths.length, '已移到回收站');
+}
+async function trashList() {
+  const seq = ++currentList;
+  const result = await api('trash', '');
+  if (seq !== currentList) return;
+  inTrash = true;
+  el('emptyTrash').hidden = !result.length;
+  el('bulk').hidden = true;
+  el('up').disabled = false;
+  el('root').disabled = false;
+  el('place').textContent = '回收站';
+  el('items').replaceChildren();
+  for (const item of result) {
+    const row = node('li', '');
+    const identity = node('div', item.path, 'name');
+    const actions = node('div', '', 'actions');
+    for (const [label, mode] of [['还原', 'restore'], ['永久删除', 'purge']]) {
+      actions.append(menuButton(label, async () => {
+        if (mode === 'purge' && !confirm('永久删除「' + item.path + '」？')) return;
+        await api(mode, item.id, true);
+        await trashList();
+        status(label + '完成');
+      }));
+    }
+    row.append(icon('trash'), identity, actions);
+    el('items').append(row);
+  }
+  if (!result.length) el('items').append(node('li', '回收站是空的', 'empty'));
+}
+async function list(next = directory) {
+  const seq = ++currentList;
+  const result = await api('list', next);
+  if (seq !== currentList) return;
+  if (next !== directory || inTrash) selected.clear();
+  inTrash = false;
+  el('emptyTrash').hidden = true;
+  directory = next;
+  el('bulk').hidden = false;
+  visible = result.files.map(item => join(directory, item.name));
+  selected = new Set([...selected].filter(path => visible.includes(path)));
+  selection();
+  el('place').textContent = '/' + directory;
+  el('free').textContent = '剩余 ' + size(result.free);
+  el('up').disabled = !directory;
+  el('root').disabled = !directory;
+  const items = el('items');
+  items.replaceChildren();
+  for (const item of result.files) {
+    const target = join(directory, item.name);
+    const row = node('li', '');
+    const title = node('div', '');
+    const selectable = document.createElement('input');
+    selectable.type = 'checkbox';
+    selectable.checked = selected.has(target);
+    selectable.setAttribute('aria-label', '选择 ' + item.name);
+    selectable.onchange = () => {
+      if (selectable.checked) selected.add(target);
+      else selected.delete(target);
+      selection();
+    };
+    const fileType = item.dir ? 'folder' : imageFile.test(item.name) ? 'image' :
+      textFile.test(item.name) ? 'book' : archiveFile.test(item.name) ? 'zip' : 'file';
+    const name = node(['folder','book','image'].includes(fileType) ? 'button' : 'span', item.name, 'name entry-name');
+    name.prepend(icon(fileType));
+    if (item.dir) name.onclick = () => run(() => list(target));
+    if (['book','image'].includes(fileType)) name.onclick = () => run(() => preview(target));
+    title.append(name, node('span', item.dir ? '文件夹' : size(item.size), 'meta'));
+    const actions = node('div', '', 'actions file-actions');
+    const download = node('a', item.dir ? '下载 ZIP' : '下载');
+    download.href = pathURL('download', target);
+    const details = node('details', '');
+    const summary = node('summary', '操作');
+    const menu = node('div', '', 'menu');
+    function action(label, fn) {
+      menu.append(menuButton(label, () => { details.open = false; return fn(); }));
+    }
+    action('重命名', async () => {
+      const name = prompt('新名称', item.name);
+      if (!name || name === item.name) return;
+      if (name.includes('/')) throw Error('名称不能包含斜杠');
+      await api('rename', target, true, join(next, name));
+      await list();
+      status('已重命名为 ' + name);
+    });
+    action('复制', () => keep('copy', [target]));
+    action('剪切', () => keep('move', [target]));
+    if (fileType === 'zip') action('预览压缩包', async () => {
+      const info = await archiveOperation('archive-info',target);
+      if (!info) return;
+      el('previewTitle').textContent = item.name;
+      el('previewImage').hidden = true;
+      el('previewText').hidden = false;
+      el('prevChapter').hidden = el('nextChapter').hidden = el('chapterList').hidden = el('fontSize').hidden = true;
+      el('previewText').textContent = info.count+' 项 · '+size(info.bytes)+(info.encrypted?' · 有密码':'')+
+        '\n\n'+info.entries.map(e=>e.path).join('\n');
+      if (!el('preview').open) el('preview').showModal();
+      el('preview').scrollTop=0;
+    });
+    if (fileType === 'zip') action('解压压缩包', async () => {
+      const destination = join(next, item.name.replace(archiveFile, ''));
+      status('正在解包至 /' + destination);
+      if (!await archiveOperation('extract', target, destination)) return status('已取消');
+      await list();
+      status('已解压到 /' + destination);
+    });
+    if (!item.dir && /^portsgamer(?:\/|$)/.test(next) && /\.(zip|7z|sh)$/i.test(item.name)) {
+      action('安装到 Ports', async () => {
+        if (!confirm('安装「' + item.name + '」到 Ports 并更新游戏列表？')) return;
+        status('正在安装 ' + item.name);
+        const result = await archiveOperation('install-port',target);
+        if (!result) return status('已取消');
+        await list();
+        status(result.warning || '已安装 ' + result.installed + ' 项，游戏列表已登记');
+      });
+    }
+    action('移到回收站', () => removePaths([target]));
+    details.append(summary, menu);
+    actions.append(download, details);
+    row.append(selectable, title, actions);
+    items.append(row);
+  }
+  if (!result.files.length) items.append(node('li', '这个文件夹是空的', 'empty'));
+}
+function run(fn) {
+  Promise.resolve().then(fn).catch(error => status(error.message));
+}
+function upload(file, path, action, onProgress = () => {}, {operation, onUploaded} = {}) {
+  return new Promise((resolve, reject) => {
+    const xhr = request = new XMLHttpRequest();
+    xhr.open('POST', pathURL(action, path));
+    xhr.setRequestHeader('X-AIS-Transfer', '1');
+    if (operation) xhr.setRequestHeader('X-AIS-Operation', operation.id);
+    xhr.upload.onprogress = event => onProgress(event.loaded);
+    if (onUploaded) xhr.upload.onload = onUploaded;
+    xhr.onload = () => {
+      let result;
+      try { result = JSON.parse(xhr.responseText); }
+      catch { return reject(Error('上传失败，HTTP ' + xhr.status)); }
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(result);
+      reject(Object.assign(Error(result.error), {status:xhr.status, uploadedPath:result.uploaded_path}));
+    };
+    xhr.onerror = () => reject(Error('网络连接中断'));
+    xhr.onabort = () => reject(Error('已取消'));
+    xhr.send(file);
+  });
+}
+const uploadButtons = ['filesBtn', 'folderBtn', 'zipBtn', 'portsBtn'];
+
+async function uploadPort(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file || busy) return;
+  if (!archiveFile.test(file.name)) throw Error('请选择 ZIP 或 7z 安装包');
+  busy = true;
+  canceled = false;
+  uploadButtons.forEach(id => { el(id).disabled = true; });
+  el('progress').hidden = true;
+  el('transfer').hidden = false;
+  let uploadedPath;
+  try {
+    status('正在上传 ' + file.name);
+    const operation = showOperation();
+    let result;
+    try {
+      result = await upload(file, file.name, 'upload-install-port', undefined, {operation, onUploaded() {
+        el('transfer').hidden = true;
+        status('正在等待掌机完成安装');
+      }});
+      operation.finish(true);
+    } catch (error) {
+      if (canceled) return status('已取消上传');
+      uploadedPath = error.uploadedPath;
+      if (!uploadedPath) throw error;
+      operation.finish(false);
+      result = await archiveOperation('install-port', uploadedPath, '', error);
+    } finally {
+      operation.finish(false);
+    }
+    if (!inTrash && ['ports','portsgamer'].includes(directory)) await list().catch(() => {});
+    if (!result) return status('已取消安装，安装包保留在 /' + uploadedPath);
+    status(result.warning || '已安装 ' + result.installed + ' 项，游戏列表已登记');
+  } catch (error) {
+    status(error.message + (uploadedPath ? ' · 安装包保留在 /' + uploadedPath : ''));
+  } finally {
+    request = null;
+    busy = false;
+    el('transfer').hidden = true;
+    el('progress').hidden = false;
+    uploadButtons.forEach(id => { el(id).disabled = false; });
+  }
+}
+
+async function uploadGroup(input, mode) {
+  const files = [...input.files];
+  input.value = '';
+  if (!files.length || busy) return;
+  const base = directory;
+  busy = true;
+  canceled = false;
+  el('transfer').hidden = false;
+  for (const item of uploadButtons) el(item).disabled = true;
+  let done = 0, attempted = 0, ok = 0;
+  const errors = [];
+  const total = files.reduce((sum, file) => sum + file.size, 0);
+  const start = performance.now();
+  try {
+    for (const file of files) {
+      if (canceled) break;
+      const relative = mode === 'folder' ? file.webkitRelativePath :
+        mode === 'zip' ? file.name.replace(archiveFile, '') : file.name;
+      try {
+        status('正在上传 ' + relative);
+        const incoming = join(base, mode === 'zip' ? file.name : relative);
+        await upload(file, incoming, 'upload', loaded => {
+          el('progress').value = total ? (attempted + loaded) / total : 0;
+          const speed = (done + loaded) / Math.max(.2, (performance.now() - start) / 1000);
+          const stage = mode === 'zip' && loaded === file.size ? '正在解包' : size(speed) + '/s';
+          status('正在上传 ' + relative + ' · ' + stage);
+        });
+        if (mode === 'zip' && !await archiveOperation('extract',incoming,join(base,relative))) {
+          throw Error('已取消解包，压缩包已保留');
+        }
+        done += file.size;
+        ++ok;
+      } catch (error) {
+        if (!canceled) errors.push(relative + ' · ' + error.message);
+      }
+      attempted += file.size;
+    }
+    await list();
+    const location = mode === 'zip' && ok ? '\n解压到 /' + join(base, files[0].name.replace(archiveFile, '')) : '';
+    status((canceled ? '已取消，已完成 ' : '已完成 ') + ok + '/' + files.length + ' 个文件' + location
+      + (errors.length ? '\n失败 ' + errors.length + ' 项\n' + errors.slice(0, 5).join('\n') : ''));
+  } finally {
+    request = null;
+    busy = false;
+    el('transfer').hidden = true;
+    el('progress').value = 0;
+    for (const item of uploadButtons) el(item).disabled = false;
+  }
+}
+el('filesBtn').onclick = () => el('files').click();
+el('folderBtn').onclick = () => {
+  if (!('webkitdirectory' in el('folder'))) return status('此浏览器不支持选文件夹，请上传 ZIP 并解包');
+  el('folder').click();
+};
+el('zipBtn').onclick = () => el('zip').click();
+el('files').onchange = () => run(() => uploadGroup(el('files'), 'files'));
+el('folder').onchange = () => run(() => uploadGroup(el('folder'), 'folder'));
+el('zip').onchange = () => run(() => uploadGroup(el('zip'), 'zip'));
+el('portsBtn').onclick = () => el('portPackage').click();
+el('portPackage').onchange = () => run(() => uploadPort(el('portPackage')));
+el('cancel').onclick = () => { canceled = true; if (request) request.abort(); };
+el('refresh').onclick = () => run(() => inTrash ? trashList() : list());
+el('up').onclick = () => run(() => list(inTrash ? directory : directory.split('/').slice(0, -1).join('/')));
+el('root').onclick = () => run(() => list(''));
+el('portsDirBtn').onclick = () => run(() => list('portsgamer'));
+el('newBtn').onclick = () => run(async () => {
+  if (inTrash) await list();
+  const name = prompt('新建文件夹名称');
+  if (!name) return;
+  if (name.includes('/')) throw Error('文件夹名称不能包含斜杠');
+  await api('mkdir', join(directory, name), true);
+  await list();
+});
+el('trashBtn').onclick = () => run(() => inTrash ? list() : trashList());
+el('emptyTrash').onclick = () => run(async () => {
+  if (!confirm('是否清空回收站？其中的文件将永久删除。')) return;
+  await api('empty-trash', '', true);
+  await trashList();
+  status('回收站已清空');
+});
+el('selectAll').onclick = () => {
+  selected = selected.size === visible.length ? new Set() : new Set(visible);
+  for (const box of el('items').querySelectorAll('input')) box.checked = selected.size !== 0;
+  selection();
+};
+el('copy').onclick = () => keep('copy', [...selected]);
+el('cut').onclick = () => keep('move', [...selected]);
+el('remove').onclick = () => run(() => removePaths([...selected]));
+el('paste').onclick = () => run(async () => {
+  const batchClipboard = clipboard;
+  if (!batchClipboard) return;
+  const failed = await batch(batchClipboard.mode, batchClipboard.files, directory);
+  if (batchClipboard.mode === 'move') clipboard = failed.length ? {mode:'move', files:failed.map(e => e.path)} : null;
+  await list();
+  report(failed, batchClipboard.files.length, '已粘贴');
+});
+el('closePreview').onclick = () => el('preview').close();
+el('prevChapter').onclick = () => run(() => preview(previewPath, chapter - 1));
+el('nextChapter').onclick = () => run(() => preview(previewPath, chapter + 1));
+el('chapterList').onchange = () => run(() => preview(previewPath, Number(el('chapterList').value)));
+el('fontSize').onclick = () => {
+  largeText = !largeText;
+  el('previewText').style.fontSize = largeText ? '1.25rem' : '';
+};
+function theme(value) {
+  document.documentElement.dataset.theme = value;
+  el('theme').replaceChildren(icon('theme', 'tool-icon'), document.createTextNode(value === 'dark' ? '浅色' : '深色'));
+}
+theme(document.cookie.match(/(?:^|; )ais_tf_theme=(light|dark)(?:;|$)/)?.[1] ||
+  (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+el('theme').onclick = () => {
+  const value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.cookie = 'ais_tf_theme=' + value + '; Path=/; SameSite=Lax; Max-Age=31536000';
+  theme(value);
+};
+el('trashBtn').prepend(icon('trash', 'tool-icon'));
+el('filesBtn').prepend(icon('upload', 'tool-icon'));
+run(() => list());
+</script>
+</html>
