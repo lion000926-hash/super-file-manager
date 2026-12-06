@@ -19,8 +19,9 @@ from xml.etree import ElementTree as ET
 from zlib import crc32
 
 from operation_progress import progress
+from platform_runtime import PORTS, ROMS, mount_points, storage_mount, tool
 
-CARD = Path('/storage/games-external')
+CARD = ROMS
 SETTINGS_FILE = Path.home() / '.config/ais-tf-transfer-ui.json'
 TEMP_PREFIX = '.ais-transfer-'
 FAT_FILE_MAX = 2**32 - 1
@@ -70,10 +71,10 @@ def copying(paths, label):
 
 
 def archive_7z(source, action, password='', output=None):
-    executable = shutil.which('7za') or shutil.which('7z')
-    if not executable:
+    command = tool('7za', '7z', '7zz', bundled='7zz')
+    if not command:
         raise RequestError(503, '本机缺少 7z 解包工具')
-    command = [executable, action, '-sccUTF-8', '-p' + password]
+    command.extend([action, '-sccUTF-8', '-p' + password])
     command.extend(['-slt'] if action == 'l' else ['-y', '-o' + str(output), '-bso0', '-bsp0'])
     result = subprocess.run([*command, '--', str(source)], stdin=subprocess.DEVNULL,
                             capture_output=True, text=True, encoding='utf-8', errors='replace',
@@ -353,7 +354,9 @@ def read_section(path, chapter):
 
 class Files:
     def __init__(self, root):
-        self.root = root
+        self.root = root.resolve()
+        self.mount = storage_mount(self.root)
+        self.ports = PORTS if PORTS.parent == self.root else self.root / 'ports'
         self.device = root.stat().st_dev
         self.lock = threading.RLock()
         self.trash = root / (TEMP_PREFIX + 'trash')
@@ -362,7 +365,7 @@ class Files:
         parts = components(relative)
         if not parts and not root_ok:
             raise RequestError(400, '请选择文件或文件夹')
-        if self.root.stat().st_dev != self.device or not self.root.is_mount():
+        if self.mount not in mount_points() or self.root.stat().st_dev != self.device:
             raise RequestError(503, 'TF 卡已断开')
         value = self.root
         for part in parts:

@@ -13,13 +13,16 @@ from frontend import schedule_restart
 from filemanager import Files
 from handheld import Handheld, THEMES
 from motion import Motion
+from platform_runtime import RUNTIME, storage_mount
 from port_environment import note_error
 from port_metadata import install_bundled_cover
 from transfer import CARD, TransferServer, lan_address
 from vendor.qrcodegen import QrCode
 
-FONT = Path('/usr/share/fonts/liberation/LiberationSans-Regular.ttf')
-CHINESE_FONT = Path('/usr/config/emulationstation/resources/DroidSansFallbackFull.ttf')
+FONT = (RUNTIME.parent / 'common/fonts/latin.ttf' if RUNTIME else
+        Path('/usr/share/fonts/liberation/LiberationSans-Regular.ttf'))
+CHINESE_FONT = (RUNTIME.parent / 'common/fonts/chinese.ttc' if RUNTIME else
+                Path('/usr/config/emulationstation/resources/DroidSansFallbackFull.ttf'))
 TOOLBOX = Path(__file__).with_name('toolbox.svg')
 SPLASH_ART = Path(__file__).with_name('cover.png')
 SPLASH_MIN_SECONDS = 0.75
@@ -286,7 +289,7 @@ def display():
 
     server = None
     error = None
-    card = Files(CARD) if CARD.is_mount() else None
+    card = Files(CARD) if storage_mount(CARD) else None
     manager = Handheld(card, display_size=layout.size)
     if card:
         manager.refresh(top=True)

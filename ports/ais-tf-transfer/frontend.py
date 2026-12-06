@@ -10,6 +10,7 @@ from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
 from port_metadata import install_bundled_cover
+from platform_runtime import APP, PORTS
 
 PROC = Path('/proc')
 FRONTENDS = {'emulationstatio', 'emulationstation', 'RGBox'}
@@ -100,7 +101,7 @@ def schedule_restart(launch=None, *, refresh_cover=False):
     if not launcher or not frontend:
         print('AIS TF Transfer: no unambiguous running frontend', file=sys.stderr)
         return
-    worker = [sys.executable, '-B', str(Path(__file__).resolve()),
+    worker = ['/bin/sh', str(APP / 'launch.sh'), str(Path(__file__).resolve()),
               str(launcher.pid), launcher.started, str(frontend.pid), frontend.started]
     if launch:
         worker.append(launch)
@@ -131,14 +132,18 @@ def restart_after_exit(launcher_pid, launcher_start, frontend_pid, frontend_star
         return
     if launch:
         path = Path(launch).resolve()
-        home = Path('/storage/games-external/ports').resolve()
+        home = PORTS
         if not path.is_relative_to(home) or path.suffix.casefold() != '.sh' or not path.is_file():
             raise RuntimeError('Ports 启动脚本已失效')
         env = dict(os.environ)
         env.setdefault('XDG_RUNTIME_DIR','/var/run/0-runtime-dir')
         env.setdefault('WAYLAND_DISPLAY','wayland-1')
-        subprocess.run(['/usr/bin/runemu.sh',str(path),'-Pports','--core=portmaster',
-                        '--emulator=portmaster','--controllers='],env=env,check=True)
+        runner = Path('/usr/bin/runemu.sh')
+        command = [str(path)]
+        if os.access(runner, os.X_OK):
+            command = [str(runner), str(path), '-Pports', '--core=portmaster',
+                       '--emulator=portmaster', '--controllers=']
+        subprocess.run(command, cwd=path.parent, env=env, check=True)
         if not refresh_cover:
             return
     frontend = same(frontend_pid, frontend_start)

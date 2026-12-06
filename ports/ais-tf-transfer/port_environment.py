@@ -70,7 +70,7 @@ class Runtime:
 class Environment:
     def __init__(self, files):
         self.files = files
-        self.core = files.root / 'ports' / 'PortMaster'
+        self.core = files.ports / 'PortMaster'
         self.libs = self.core / 'libs'
         self.arch = platform.machine()
 
@@ -175,7 +175,8 @@ class Environment:
     def repair(self, names, report=lambda _:None):
         if not self.core.is_dir():
             raise RequestError(400, '请先通过固件恢复 PortMaster')
-        self.files.path('ports/PortMaster/libs')
+        libs = self.libs.relative_to(self.files.root)
+        self.files.path(libs.as_posix())
         self.libs.mkdir(exist_ok=True)
         progress('正在读取 Runtime 清单')
         records = self.metadata({LEGACY_NAMES.get(name,name) for name in names})
@@ -197,7 +198,7 @@ class Environment:
                     raise ValueError('TF 卡空间不足')
                 with tempfile.TemporaryDirectory(prefix=TEMP_PREFIX, dir=self.libs) as temp:
                     partial = Path(temp)/name
-                    cached = self.files.path('ports/PortMaster/libs/'+asset)
+                    cached = self.files.path((libs / asset).as_posix())
                     reused = False
                     if asset != name and cached.is_file():
                         report(f'{asset} · 正在校验本地镜像')
@@ -211,7 +212,7 @@ class Environment:
                         with urlopen(url,timeout=25) as response:
                             self.stage_image(response,partial,size,md5,name,report)
                     with self.files.lock:
-                        self.files.path('ports/PortMaster/libs/'+name)
+                        self.files.path((libs / name).as_posix())
                         partial.replace(self.libs/name)
             except (OSError, ValueError, KeyError, RequestError) as exc:
                 errors.append(f'{name} · {exc}')

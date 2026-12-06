@@ -1047,7 +1047,7 @@ class Handheld:
             text('方向键 选择    A 应用    B 返回    START 退出', 23, 720, muted)
         else:
             rectangle(36, 150, 952, 499, panel)
-            text('版本号：0.9.5ver261204', 28, 177, ink, x=66)
+            text('版本号：0.9.6ver261206', 28, 177, ink, x=66)
             text('作者：B站阿良Lion', 28, 227, ink, x=66)
             text('捐赠地址：', 28, 277, ink, x=66)
             for x, name in ((164, 'donation-wechat.jpg'), (588, 'donation-alipay.jpg')):

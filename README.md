@@ -1,12 +1,12 @@
 # 超级文件管理器
 
-版本 `0.9.5ver261204` · 作者 B站阿良Lion
+版本 `0.9.6ver261206` · 作者 B站阿良Lion
 
 面向 Linux 开源掌机的文件管理器，支持掌机端文件管理、局域网网页传输、Ports 游戏管理、压缩包和回收站。
 
 ## 解压安装
 
-从 [Releases](https://github.com/lion000926-hash/super-file-manager/releases/latest) 下载安装 ZIP。
+从 [Releases](https://github.com/lion000926-hash/super-file-manager/releases/latest) 下载离线安装 ZIP。软件会根据掌机用户空间架构选择 ARM64 或 ARM32 运行环境。适用架构为 AArch64 和 ARMv7 hard-float。
 
 1. 把 ZIP 解压到电脑上。打开解压后的 `ports` 文件夹。
 2. 把里面的 `超级文件管理器.sh` 和 `ais-tf-transfer/` 放进掌机已经使用的 Ports 目录。启动脚本和 `ais-tf-transfer/` 必须在同一层。
@@ -27,11 +27,15 @@
 
 目录参考见 [PortMaster 安装指南](https://portmaster.games/installation/installing-portmaster/)、[ROCKNIX 游戏存放指南](https://rocknix.org/play/add-games/) 和 [muOS PortMaster 安装说明](https://muos.dev/installation/portmaster)。
 
-当前版本在 AISOS 上开发，启动需要 Python 3 和 Wayland/SDL。应用内的 TF 卡入口使用 `/storage/games-external`。上表用于定位各固件的 Ports 目录，其他固件的实际运行情况有待实机确认。
+离线安装包包含 Python、SDL2、SDL2_image、SDL2_ttf、中英文字体、7-Zip、`ip` 和 HTTPS CA 证书。启动器优先使用固件上已经配齐的环境，缺少组件时自动切换到包内环境。管理器从启动脚本旁的 `ais-tf-transfer/` 向上定位 ROMS，支持外层挂载点里的 `ROMS/Ports` 目录。ROM 文件所在卷需要可读写。
+
+掌机仍需要可用的显示和输入驱动，例如能接收 SDL 应用窗口的 Wayland 或 X11 会话。固件只有 PortMaster 时，显示、挂载和启动能力仍以实机为准。首次正常启动和本地文件操作不需要联网。使用局域网网页端时需要联网到同一局域网，下载 Ports 游戏运行库时需要互联网。
 
 ## 从源码运行
 
-[`ports/`](ports/) 包含启动脚本、Python 源码、网页端和随包素材。项目由 Python 直接运行，无需编译。可按上面的目录说明复制整个 `ports/` 下的内容，再从掌机前端启动。运行环境需要 Python 3.9 或更高版本，以及系统提供的 SDL2、SDL2_image 和 SDL2_ttf。局域网工具用到 `ip`，7z 压缩包功能需要系统可用的 `7z` 或 `7za`。
+[`ports/`](ports/) 包含启动脚本、Python 源码、网页端和随包素材。项目由 Python 直接运行，无需编译。源码 ZIP 需要固件提供 Python 3.9 或更高版本、SDL2、SDL2_image、SDL2_ttf 和字体。局域网工具用到 `ip`，7z 压缩包功能需要 `7z`、`7za` 或 `7zz`。
+
+在 Linux 构建主机上，通过 `sh tools/build-runtime.sh arm64 OUTPUT` 和 `sh tools/build-runtime.sh armhf OUTPUT` 生成离线运行环境，再运行 `python3 tools/package-offline.py OUTPUT super-file-manager-offline.zip`。构建要求安装 `debian-archive-keyring`、`apt`、`dpkg` 和 Python 3。包内的 `runtime/ARM架构/licenses/` 记录 Debian 二进制包、对应的源包版本及许可。Debian 源码可按记录的源包名和版本查询。 [Debian Sources](https://sources.debian.org/)
 
 本项目使用 [MIT 许可证](LICENSE)。仓库内的 [QR Code generator](ports/ais-tf-transfer/vendor/qrcodegen.py) 来自 Project Nayuki，保留了其原有的 MIT 许可声明。
 

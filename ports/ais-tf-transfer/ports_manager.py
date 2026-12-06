@@ -210,7 +210,7 @@ class PortLibrary:
     def __init__(self, files):
         self.files = files
         self.workspace = files.root / WORKSPACE
-        self.installed = files.root / 'ports'
+        self.installed = files.ports
 
     def ensure_workspace(self):
         with self.files.lock:
@@ -221,7 +221,7 @@ class PortLibrary:
 
     def scan(self, installed=False):
         with self.files.lock:
-            root = self.files.path('ports' if installed else WORKSPACE)
+            root = self.files.path(self.installed.name if installed else WORKSPACE)
             if not root.is_dir():
                 return []
             metadata = game_list(self.metadata_library().gamelist if installed else root / 'gamelist.xml')
@@ -292,8 +292,8 @@ class PortLibrary:
                 if unlinked:
                     raise RequestError(400, '未确认以下数据目录的归属：' + '、'.join(p.name for p in unlinked))
 
-            self.files.path('ports', root_ok=False).mkdir(exist_ok=True)
-            plan = [(item, self.files.path('ports/' + item.name)) for item in objects.values()]
+            self.files.path(self.installed.name).mkdir(exist_ok=True)
+            plan = [(item, self.files.path(self.installed.name + '/' + item.name)) for item in objects.values()]
             collisions = {str(dest.relative_to(self.files.root)):dest for _,dest in plan if dest.exists()}
             if collisions and not replace:
                 raise RequestError(409, '同名内容：' + '、'.join(collisions))

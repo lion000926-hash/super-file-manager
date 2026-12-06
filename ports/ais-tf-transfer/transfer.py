@@ -19,6 +19,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 from filemanager import (ARCHIVE_EXT, BUFFER, CARD, FAT_FILE_MAX, IMAGE_EXT, SETTINGS_FILE,
                          TEMP_PREFIX, Files, RequestError, archive_info, components, expand_archive)
 from operation_progress import Progress, current as current_progress, progress
+from platform_runtime import tool
 from port_environment import note_error
 from ports_manager import PortLibrary, WORKSPACE
 
@@ -333,13 +334,16 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def lan_address():
+    ip = tool('ip', bundled='ip')
+    if not ip:
+        raise RuntimeError('Missing the ip command.')
     interfaces = sorted(Path('/sys/class/net').iterdir(), key=lambda dev: not dev.name.startswith('wl'))
     for interface in interfaces:
         if interface.name in ('lo', 'gadget'):
             continue
         if (interface / 'operstate').read_text().strip() != 'up':
             continue
-        output = subprocess.check_output(['ip', '-4', 'addr', 'show', 'dev', interface.name], text=True)
+        output = subprocess.check_output([*ip, '-4', 'addr', 'show', 'dev', interface.name], text=True)
         address = re.search(r'^\s+inet ([0-9.]+)/\d+.*\bscope global\b', output, re.MULTILINE)
         if address:
             return address[1]
